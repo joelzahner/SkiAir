@@ -1,12 +1,46 @@
 import Foundation
 
-struct Vector3: Sendable, Equatable {
+struct Vector3: Sendable, Equatable, Codable {
     let x: Double
     let y: Double
     let z: Double
 
     var magnitude: Double {
         sqrt(x * x + y * y + z * z)
+    }
+
+    var normalized: Vector3 {
+        let mag = magnitude
+        guard mag > 1e-9 else { return .zero }
+        return Vector3(x: x / mag, y: y / mag, z: z / mag)
+    }
+
+    var negated: Vector3 {
+        Vector3(x: -x, y: -y, z: -z)
+    }
+
+    func dot(_ other: Vector3) -> Double {
+        x * other.x + y * other.y + z * other.z
+    }
+
+    func cross(_ other: Vector3) -> Vector3 {
+        Vector3(
+            x: y * other.z - z * other.y,
+            y: z * other.x - x * other.z,
+            z: x * other.y - y * other.x
+        )
+    }
+
+    func adding(_ other: Vector3) -> Vector3 {
+        Vector3(x: x + other.x, y: y + other.y, z: z + other.z)
+    }
+
+    func subtracting(_ other: Vector3) -> Vector3 {
+        Vector3(x: x - other.x, y: y - other.y, z: z - other.z)
+    }
+
+    func scaled(by factor: Double) -> Vector3 {
+        Vector3(x: x * factor, y: y * factor, z: z * factor)
     }
 
     static let zero = Vector3(x: 0, y: 0, z: 0)

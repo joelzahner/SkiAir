@@ -240,6 +240,9 @@ final class HeadphoneMotionService: ObservableObject {
     @Published private(set) var activityState: HeadphoneActivityState = .unavailable
     @Published private(set) var lastErrorMessage: String?
 
+    var onSnapshotDelivered: ((HeadphoneSensorSnapshot) -> Void)?
+    var allowBackgroundStreaming: Bool = false
+
     private let bridge = MotionBridge()
     private var routeObserver: NSObjectProtocol?
     private var watchdogTimer: Timer?
@@ -367,12 +370,14 @@ final class HeadphoneMotionService: ObservableObject {
 
         case .background:
             isInForeground = false
-            isStreaming = false
-            stopWatchdog()
-            recentTimestamps.removeAll()
-            sampleRateHz = 0
-            lastSampleWallDate = nil
-            bridge.stopStreaming(enablePassiveStatus: false)
+            if !allowBackgroundStreaming {
+                isStreaming = false
+                stopWatchdog()
+                recentTimestamps.removeAll()
+                sampleRateHz = 0
+                lastSampleWallDate = nil
+                bridge.stopStreaming(enablePassiveStatus: false)
+            }
             updateIdleTimer()
 
         case .inactive:
@@ -446,6 +451,8 @@ final class HeadphoneMotionService: ObservableObject {
            last > first {
             sampleRateHz = Double(recentTimestamps.count - 1) / (last - first)
         }
+
+        onSnapshotDelivered?(newSnapshot)
     }
 
     private func handleConnectionChange(_ connected: Bool) {

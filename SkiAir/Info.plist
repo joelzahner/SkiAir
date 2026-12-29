@@ -22,19 +22,30 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>SkiAir benötigt Standortzugriff im Hintergrund, damit deine Abfahrten und AirPods-Sensordaten auch bei gesperrtem iPhone in der Jackentasche lückenlos aufgezeichnet werden.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>SkiAir nutzt GPS, um Abfahrten, Liftfahrten, Geschwindigkeit, Distanz und Höhenmeter automatisch zu erfassen.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>SkiAir benötigt Zugriff auf Bewegungsdaten, um die Sensoren deiner AirPods Pro 2 live auszulesen und anzuzeigen.</string>
+	<string>SkiAir nutzt die Bewegungssensoren deiner AirPods Pro 2 sowie das Barometer, um Kurven, Schräglagen, G-Kräfte, Sprünge und Abfahrten beim Skifahren zu analysieren.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>
 	</array>
+	<key>UIRequiresFullScreen</key>
+	<true/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

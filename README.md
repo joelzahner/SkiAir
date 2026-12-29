@@ -1,84 +1,91 @@
-# SkiAir
+# SkiAir 2.0
 
-Minimalistische, native iOS-App zum Auslesen und Anzeigen der Live-Sensordaten von **AirPods Pro 2** — gebaut in der Cloud über GitHub Actions, damit du **kein MacBook** und **kein bezahltes Apple Developer Program** brauchst.
+Minimalistische, native iOS-App zur **Ski-Analyse mit AirPods Pro 2 am Skischuh** — inklusive automatischer Abfahrts- und Kurvenerkennung, Schräglagen, G-Kräften, Links/Rechts-Symmetrie, Sprungerkennung, GPS/Barometer-Integration, Verlaufsdiagrammen und CSV-Export.
+
+Gebaut und getestet in der Cloud über GitHub Actions — **kein MacBook** und **kein bezahltes Apple Developer Program** nötig.
 
 ## Download
 
-Die aktuellste unsignierte `.ipa`-Datei wird bei jedem Push auf `main` automatisch gebaut und veröffentlicht:
-
 - **Direktdownload:** [SkiAir.ipa herunterladen](https://github.com/joelzahner/SkiAir/releases/latest/download/SkiAir.ipa)
 - **Release-Übersicht:** [Latest Release](https://github.com/joelzahner/SkiAir/releases/latest)
-- **Build-Artefakt:** Im Tab **Actions** unter dem jeweils letzten erfolgreichen Lauf (`SkiAir-ipa`).
+- **Build-Artefakt:** Tab **Actions** → letzter erfolgreicher Lauf (`SkiAir-ipa`)
 
 ---
 
-## Welche Sensordaten werden angezeigt?
+## Was SkiAir 2.0 analysiert
 
-Über Apples offizielle **CoreMotion**-API (`CMHeadphoneMotionManager`, sowie ab iOS 18 zusätzlich `CMHeadphoneActivityManager`) liest SkiAir alle freigegebenen Bewegungsdaten der AirPods Pro 2 live aus:
+### Live während der Fahrt (Tab «Fahrt»)
+- **Halbkreis-Inklinometer:** Aktuelle Schräglage (`-70° … 0° … +70°`, Links/Rechts) mit dezenten Tages-Max-Markern
+- **G-Kraft & Laufruhe:** Gesamt-G-Kraft (`g`, Schwerkraft + Bewegung) inkl. Tagesmaximum und Kantendämpfung/Chatter
+- **Kurvenzähler:** Gesamt sowie aufgeteilt in `L` / `R` + letzte erkannte Kurve mit Winkel, G-Kraft & Carving-Score
+- **Abfahrten & Lift:** Automatische Erkennung von `Abfahrt`, `Lift` und `Pause` (GPS/Barometer oder reiner IMU-Fallback)
+- **Höhenmeter, Tempo & Sprünge:** Höhenmeter `↓`, aktuelles/maximales GPS-Tempo (`km/h`) und Sprünge (Airtime + Landungs-G)
 
-- **Ausrichtung (Attitude):** Pitch (Nicken), Roll (Neigen), Yaw (Drehen) in `°` inkl. minimalistischem Reticle und Nullpunkt-Kalibrierung
-- **Beschleunigung (User Acceleration):** X-, Y-, Z-Achse in `g` sowie Gesamtbetrag `|a|` in `g` und `m/s²` (ohne Schwerkraft)
-- **Drehrate (Gyroskop):** X-, Y-, Z-Achse in `°/s` (Standard) oder `rad/s`
-- **Schwerkraft (Gravity):** X-, Y-, Z-Achse in `g`
-- **Details (einklappbar):** Quaternion (`x, y, z, w`), aktiver Ohrhörer (`Links` / `Rechts` / `Standard`), Aktivität (ab iOS 18: Ruhig / Gehen / Laufen / Bewegung), Messwerte-Zähler und Zeitstempel
+### Auswertung & Verlauf (Tab «Analyse»)
+- **Pro Skitag:** Anzahl Abfahrten, Fahrzeit vs. Liftzeit vs. Pause, Höhenmeter, Distanz, Max-/Ø-Schräglage, Max-/Ø-G-Kraft, Schlag-Peak, Umkantzeit, Laufruhe, Carving-Score (`0–100`) und Sprünge (inkl. max. Airtime)
+- **Links vs. Rechts Symmetrie:** Direkter Vergleich von Kurvenanzahl, Ø- & Max-Schräglage und Ø-G-Kraft inkl. Symmetrie-Prozentwert
+- **Diagramme (Swift Charts):** Abfahrten im Vergleich (Schräglage / G-Kraft / Kurven) sowie Zeitverlauf pro Abfahrt (Schräglage, G-Kraft, Höhe/Tempo)
+- **Einzelkurven & Export:** Aufklappbare Liste jeder einzelnen Kurve (`#1…#N`) und nativer **CSV-Export** über den Teilen-Button (inkl. Excel/Numbers-kompatibler Tabellen)
 
-> **Hinweis zu Apples API-Grenzen:** Apple gibt für Drittanbieter-Apps nur die fusionierten IMU-Bewegungsdaten frei (`~25 Hz`). Kein Zugriff besteht auf Rohdaten einzelner Ohrhörer gleichzeitig, Hauterkennungs-/Roh-Optiksensoren, Ladestand pro Bud, Mikrofon-Spektrum oder Hörtest-Sensoren.
-
----
-
-## Kostenlos auf dem iPhone installieren (ohne MacBook)
-
-Eine unsignierte `.ipa` muss vor dem Start mit deiner kostenlosen Apple-ID signiert werden. Dafür stehen folgende bewährte Gratis-Wege offen:
-
-### Variante 1: SideStore (empfohlen — nach 1× Einrichtung direkt am iPhone)
-
-1. Einmalig über einen **Windows- oder Linux-PC** SideStore auf dem iPhone einrichten (offizielle Anleitung: [docs.sidestore.io](https://docs.sidestore.io/)) und **LocalDevVPN** aus dem App Store installieren.
-2. Auf dem iPhone den **Entwicklermodus** aktivieren: `Einstellungen → Datenschutz & Sicherheit → Entwicklermodus → Ein` (Neustart bestätigen).
-3. [SkiAir.ipa](https://github.com/joelzahner/SkiAir/releases/latest/download/SkiAir.ipa) auf dem iPhone herunterladen.
-4. **SideStore** öffnen → unter `My Apps` auf `+` tippen → `SkiAir.ipa` auswählen → installieren.
-5. Alle **7 Tage** genügt ein Tipp auf *Refresh All* in SideStore (mit aktivem LocalDevVPN) — ganz ohne PC.
-
-### Variante 2: Sideloadly (Windows-PC)
-
-1. [Sideloadly](https://sideloadly.io/) sowie Apple **iTunes** und **iCloud** (jeweils die direkte Apple-Installer-Version, nicht aus dem Microsoft Store) unter Windows installieren.
-2. iPhone per USB-Kabel verbinden und auf dem iPhone *Diesem Computer vertrauen* tippen.
-3. [SkiAir.ipa](https://github.com/joelzahner/SkiAir/releases/latest/download/SkiAir.ipa) herunterladen und in das Sideloadly-Fenster ziehen.
-4. Eigene (kostenlose) Apple-ID eingeben und auf **Start** klicken.
-5. Auf dem iPhone unter `Einstellungen → Allgemein → VPN & Geräteverwaltung → Entwickler-App` der eigenen Apple-ID vertrauen.
-6. Entwicklermodus aktivieren (falls noch nicht geschehen) und **SkiAir** öffnen.
-
-### Variante 3: AltStore Classic (Windows-PC)
-
-1. AltServer unter Windows installieren ([altstore.io](https://altstore.io/)) und AltStore auf das iPhone laden.
-2. `SkiAir.ipa` auf dem iPhone speichern, in AltStore unter `My Apps → +` auswählen und signieren.
-3. Im selben WLAN erneuert AltStore die 7-Tage-Signatur automatisch.
+### Live-Rohsensoren (Tab «Sensor»)
+- Skischuh-Vorschau (kalibrierte Schräglage, Gesamt-G, Welt-Yaw-Rate) + alle klassischen CoreMotion-Werte (Ausrichtung, Beschleunigung, Drehrate, Schwerkraft, Quaternion, aktiver Ohrhörer).
 
 ---
 
-## Wichtige Einschränkungen bei kostenloser Apple-ID
+## Wichtiges Setup am Skischuh
 
-- **7-Tage-Ablauf:** Kostenlose Apple-ID-Signaturen sind 7 Tage gültig und müssen danach erneuert werden (SideStore macht das direkt am iPhone, AltStore/Sideloadly über WLAN am PC).
-- **App-Limit:** Maximal 3 per Sideload installierte Apps gleichzeitig aktiv.
-- **Berechtigungen:** Beim ersten Start nach *«Bewegung & Fitness»* fragen — bitte erlauben, damit die AirPods-Daten ausgelesen werden dürfen.
-- **Voraussetzungen:** iPhone mit **iOS 16 oder neuer** (Aktivitätsanzeige & passive Verbindungserkennung ab iOS 18) und AirPods Pro 2 (oder andere AirPods mit 3D-Audio/Head-Tracking).
+1. **Automatische Ohrerkennung ausschalten (sehr wichtig!)**  
+   `Einstellungen → Bluetooth → [i] bei AirPods Pro → Automatische Ohrerkennung → Aus`  
+   *Ohne diese Einstellung schaltet Apple die Bewegungssensoren aus, sobald der AirPod am Skischuh steckt.*
+2. **Fest befestigen:** Einen AirPod (L oder R) rutschfest am Skischuh-Schaft oder Rist fixieren (Tape/Halterung/Klettband). Die Ausrichtung ist egal — durch die Kalibrierung funktioniert es sogar kopfüber oder schräg.
+3. **2-Schritt-Kalibrierung:** In SkiAir auf **Skischuh kalibrieren** tippen:
+   - *Schritt 1 (Neutral):* Skischuh flach und ruhig auf den Boden stellen und messen.
+   - *Schritt 2 (Vorlage, optional aber empfohlen):* Skischuh ca. 20° nach vorne neigen und messen → trennt seitliche Schräglage (Carving) exakt von Vor-/Rücklage.
+4. **Standort «Immer» (für die Jackentasche):** Damit GPS-Geschwindigkeit, Höhenmeter und die AirPods-Aufzeichnung auch bei gesperrtem iPhone weiterlaufen, `Ortungsdienste → SkiAir → Immer` erlauben. SkiAir nutzt zusätzlich einen unhörbaren 28-Hz-Hintergrund-Audio-Keepalive (`mixWithOthers`, unterbricht keine Musik), der beim Pausieren/Beenden sofort gestoppt wird.
+
+---
+
+## Update auf v2.0 (ohne Datenverlust)
+
+Wenn du SkiAir v1 bereits über **Sideloadly** installiert hast:
+1. Lade die neue `SkiAir.ipa` herunter.
+2. Ziehe sie in Sideloadly, nutze **dieselbe Apple-ID** (Bundle ID bleibt `ch.joelzahner.skiair`) und klicke auf **Start**.
+3. SkiAir wird direkt aktualisiert — zukünftige gespeicherte Skitage bleiben bei Updates erhalten.
+
+> **Hinweis zu Erstinstallation (ohne MacBook):** Eine vollständige Schritt-für-Schritt-Anleitung für **Sideloadly** (Windows) und **SideStore** (direkt am iPhone nach 1× PC-Setup) findest du unter [sideloadly.io](https://sideloadly.io/) bzw. [docs.sidestore.io](https://docs.sidestore.io/). Kostenlose Apple-ID-Signaturen müssen alle **7 Tage** erneuert werden.
 
 ---
 
 ## Projektstruktur
 
 ```text
-project.yml                              # XcodeGen-Spezifikation (keine Paid-Entitlements)
-.github/workflows/build-ipa.yml          # macOS CI-Pipeline für unsignierte SkiAir.ipa
+project.yml                              # XcodeGen-Spezifikation (v2.0.0, keine Paid-Entitlements)
+.github/workflows/build-ipa.yml          # Automated Physics Tests + macOS Release IPA Build
+Tests/
+└── SkiAnalyticsSelfTest.swift           # Swift Unit-Tests (Kalibrierung, Kurven, Lift, Sprünge, CSV)
 SkiAir/
-├── Info.plist                           # NSMotionUsageDescription & Launch Screen
-├── SkiAirApp.swift                      # SwiftUI Einstiegspunkt
+├── Info.plist                           # CoreMotion, Location & Background Modes (location, audio)
+├── SkiAirApp.swift                      # Einstiegspunkt mit SkiRecordingCoordinator
 ├── Assets.xcassets/                     # AccentColor & minimalistisches App-Icon
 ├── Models/
-│   └── HeadphoneSensorSnapshot.swift    # Sendable Datenmodelle & Status-Typen
+│   ├── HeadphoneSensorSnapshot.swift    # CoreMotion-Typen + Vector3-Mathematik
+│   └── SkiModels.swift                  # Kalibrierung, Kurven, Sprünge, Abfahrten, Skitag & CSV
 ├── Services/
-│   └── HeadphoneMotionService.swift     # CoreMotion-Bridge, Kalibrierung & Audio-Route
+│   ├── HeadphoneMotionService.swift     # Thread-sichere CMHeadphoneMotionManager-Bridge
+│   ├── SkiAnalyticsEngine.swift         # Reiner Foundation-Analyse-Engine (O(1) Streaming)
+│   ├── LocationAltitudeService.swift    # CoreLocation GPS + CMAltimeter Barometer
+│   ├── BackgroundAudioKeeper.swift      # Sub-hörbarer 28-Hz-Keepalive für gesperrtes Display
+│   ├── SkiSessionStore.swift            # Atomares JSON, Draft-Recovery & CSV ShareLink
+│   └── SkiRecordingCoordinator.swift    # Koordiniert Aufnahme, Kalibrierung & Lebenszyklus
 └── Views/
+    ├── MainTabView.swift                # 3 Tabs: Fahrt · Analyse · Sensor
+    ├── SkiSessionView.swift             # Live-Cockpit mit Inklinometer & KPI-Raster
+    ├── EdgeInclinometerView.swift       # Minimalistisches Halbkreis-Inklinometer
+    ├── CalibrationSheetView.swift       # Geführte 2-Schritt-Skischuh-Kalibrierung
+    ├── HistoryListView.swift            # Übersicht aller Skitage
+    ├── SessionDetailView.swift          # Skitag-Analyse, Symmetrie, Charts & CSV-Export
+    ├── RunDetailView.swift              # Detail-Auswertung & Verlauf pro Abfahrt
+    ├── SensorMonitorView.swift          # Live-Rohsensoren + Skischuh-Vorschau
     ├── AttitudeReticleView.swift        # Minimalistisches Pitch/Roll/Yaw-Reticle
-    ├── SensorCardView.swift             # Karten- & Achsenzeilen-Komponenten
-    └── ContentView.swift                # Hauptansicht (Light & Dark Mode)
+    └── SensorCardView.swift             # Karten- & Achsenzeilen-Komponenten
 ```

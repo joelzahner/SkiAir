@@ -1,10 +1,14 @@
 import SwiftUI
 
-struct ContentView: View {
-    @StateObject private var motionService = HeadphoneMotionService()
-    @Environment(\.scenePhase) private var scenePhase
+struct SensorMonitorView: View {
+    @ObservedObject var coordinator: SkiRecordingCoordinator
     @AppStorage("rotationUnit") private var rotationUnitRaw: String = RotationUnit.degreesPerSecond.rawValue
     @State private var showDetails: Bool = false
+    @State private var showCalibration: Bool = false
+
+    private var motionService: HeadphoneMotionService {
+        coordinator.motionService
+    }
 
     private var rotationUnit: RotationUnit {
         RotationUnit(rawValue: rotationUnitRaw) ?? .degreesPerSecond
@@ -26,6 +30,7 @@ struct ContentView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 14) {
+                    bootPreviewCard
                     statusCard
 
                     if shouldShowContextHint {
@@ -43,7 +48,7 @@ struct ContentView: View {
                 .padding(.bottom, 28)
             }
             .background(Color(uiColor: .systemGroupedBackground))
-            .navigationTitle("SkiAir")
+            .navigationTitle("Sensor")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -54,16 +59,25 @@ struct ContentView: View {
                             }
                         }
 
-                        Toggle("Display aktiv halten", isOn: $motionService.keepScreenAwake)
+                        Toggle("Display aktiv halten", isOn: $coordinator.motionService.keepScreenAwake)
+                        Toggle("GPS für Abfahrten nutzen", isOn: $coordinator.useGPS)
+                        Toggle("Im Hintergrund aufzeichnen", isOn: $coordinator.keepAliveInBackground)
 
                         Divider()
 
                         Button(role: .destructive) {
                             motionService.resetCalibration()
                         } label: {
-                            Label("Kalibrierung zurücksetzen", systemImage: "arrow.counterclockwise")
+                            Label("Nullpunkt zurücksetzen", systemImage: "arrow.counterclockwise")
                         }
                         .disabled(!motionService.isCalibrated)
+
+                        Button(role: .destructive) {
+                            coordinator.resetBootCalibration()
+                        } label: {
+                            Label("Skischuh-Kalibrierung löschen", systemImage: "trash")
+                        }
+                        .disabled(coordinator.sessionStore.calibration == nil)
                     } label: {
                         Image(systemName: "ellipsis.circle")
                             .font(.body)
@@ -72,16 +86,53 @@ struct ContentView: View {
                     }
                 }
             }
-        }
-        .onAppear {
-            motionService.handleScenePhase(scenePhase)
-        }
-        .onChange(of: scenePhase) { newPhase in
-            motionService.handleScenePhase(newPhase)
+            .sheet(isPresented: $showCalibration) {
+                CalibrationSheetView(coordinator: coordinator)
+            }
         }
     }
 
     // MARK: - Cards
+
+    private var bootPreviewCard: some View {
+        let t = coordinator.liveTelemetry
+        return SensorCard(
+            title: "Skischuh-Vorschau",
+            trailingText: coordinator.sessionStore.calibration?.isTwoAxis == true ? "2-Achsen" : (coordinator.sessionStore.calibration != nil ? "1-Achse" : "Auto")
+        ) {
+            VStack(spacing: 12) {
+                HStack(spacing: 10) {
+                    previewMetric("Schräglage", String(format: "%.0f°", t.absEdgeAngleDeg))
+                    Divider().frame(height: 28).opacity(0.5)
+                    previewMetric("Gesamt-G", String(format: "%.2f g", t.smoothGForce))
+                    Divider().frame(height: 28).opacity(0.5)
+                    previewMetric("Welt-Yaw", String(format: "%+.0f°/s", t.worldYawRateDegPerSec))
+                }
+
+                Button {
+                    showCalibration = true
+                } label: {
+                    Label("Skischuh kalibrieren", systemImage: "scope")
+                        .font(.footnote.weight(.medium))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 36)
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+    }
+
+    private func previewMetric(_ label: String, _ value: String) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(isConnected ? .primary : .tertiary)
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
 
     private var statusCard: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -139,7 +190,7 @@ struct ContentView: View {
                     motionService.calibrate()
                 } label: {
                     Label(
-                        motionService.isCalibrated ? "Kalibriert" : "Kalibrieren",
+                        motionService.isCalibrated ? "Kalibriert" : "Nullpunkt",
                         systemImage: "scope"
                     )
                     .font(.subheadline.weight(.medium))
@@ -161,7 +212,7 @@ struct ContentView: View {
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.regular)
-                    .accessibilityLabel("Kalibrierung zurücksetzen")
+                    .accessibilityLabel("Nullpunkt zurücksetzen")
                 }
             }
         }
@@ -233,8 +284,7 @@ struct ContentView: View {
                     Spacer()
                 }
 
-                Divider()
-                    .opacity(0.5)
+                Divider().opacity(0.5)
 
                 VStack(spacing: 10) {
                     AxisRowView(
@@ -276,34 +326,11 @@ struct ContentView: View {
 
         return SensorCard(title: "Beschleunigung", trailingText: "g") {
             VStack(spacing: 10) {
-                AxisRowView(
-                    label: "X",
-                    value: acc.x,
-                    referenceRange: 2.0,
-                    decimals: 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
-                AxisRowView(
-                    label: "Y",
-                    value: acc.y,
-                    referenceRange: 2.0,
-                    decimals: 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
-                AxisRowView(
-                    label: "Z",
-                    value: acc.z,
-                    referenceRange: 2.0,
-                    decimals: 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
+                AxisRowView(label: "X", value: acc.x, referenceRange: 2.0, decimals: 2, labelWidth: 24, isDimmed: !isConnected)
+                AxisRowView(label: "Y", value: acc.y, referenceRange: 2.0, decimals: 2, labelWidth: 24, isDimmed: !isConnected)
+                AxisRowView(label: "Z", value: acc.z, referenceRange: 2.0, decimals: 2, labelWidth: 24, isDimmed: !isConnected)
 
-                Divider()
-                    .opacity(0.5)
-                    .padding(.vertical, 2)
+                Divider().opacity(0.5).padding(.vertical, 2)
 
                 HStack(alignment: .firstTextBaseline) {
                     Text("Gesamt |a|")
@@ -330,30 +357,9 @@ struct ContentView: View {
 
         return SensorCard(title: "Drehrate", trailingText: unit.symbol) {
             VStack(spacing: 10) {
-                AxisRowView(
-                    label: "X",
-                    value: unit.convert(radiansPerSecond: rot.x),
-                    referenceRange: unit.barReferenceRange,
-                    decimals: unit == .degreesPerSecond ? 1 : 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
-                AxisRowView(
-                    label: "Y",
-                    value: unit.convert(radiansPerSecond: rot.y),
-                    referenceRange: unit.barReferenceRange,
-                    decimals: unit == .degreesPerSecond ? 1 : 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
-                AxisRowView(
-                    label: "Z",
-                    value: unit.convert(radiansPerSecond: rot.z),
-                    referenceRange: unit.barReferenceRange,
-                    decimals: unit == .degreesPerSecond ? 1 : 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
+                AxisRowView(label: "X", value: unit.convert(radiansPerSecond: rot.x), referenceRange: unit.barReferenceRange, decimals: unit == .degreesPerSecond ? 1 : 2, labelWidth: 24, isDimmed: !isConnected)
+                AxisRowView(label: "Y", value: unit.convert(radiansPerSecond: rot.y), referenceRange: unit.barReferenceRange, decimals: unit == .degreesPerSecond ? 1 : 2, labelWidth: 24, isDimmed: !isConnected)
+                AxisRowView(label: "Z", value: unit.convert(radiansPerSecond: rot.z), referenceRange: unit.barReferenceRange, decimals: unit == .degreesPerSecond ? 1 : 2, labelWidth: 24, isDimmed: !isConnected)
             }
         }
     }
@@ -363,30 +369,9 @@ struct ContentView: View {
 
         return SensorCard(title: "Schwerkraft", trailingText: "g") {
             VStack(spacing: 10) {
-                AxisRowView(
-                    label: "X",
-                    value: g.x,
-                    referenceRange: 1.0,
-                    decimals: 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
-                AxisRowView(
-                    label: "Y",
-                    value: g.y,
-                    referenceRange: 1.0,
-                    decimals: 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
-                AxisRowView(
-                    label: "Z",
-                    value: g.z,
-                    referenceRange: 1.0,
-                    decimals: 2,
-                    labelWidth: 24,
-                    isDimmed: !isConnected
-                )
+                AxisRowView(label: "X", value: g.x, referenceRange: 1.0, decimals: 2, labelWidth: 24, isDimmed: !isConnected)
+                AxisRowView(label: "Y", value: g.y, referenceRange: 1.0, decimals: 2, labelWidth: 24, isDimmed: !isConnected)
+                AxisRowView(label: "Z", value: g.z, referenceRange: 1.0, decimals: 2, labelWidth: 24, isDimmed: !isConnected)
             }
         }
     }
@@ -395,10 +380,7 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             DisclosureGroup(isExpanded: $showDetails) {
                 VStack(spacing: 10) {
-                    Divider()
-                        .opacity(0.5)
-                        .padding(.top, 10)
-                        .padding(.bottom, 2)
+                    Divider().opacity(0.5).padding(.top, 10).padding(.bottom, 2)
 
                     detailRow(
                         "Quaternion (x, y, z, w)",
@@ -451,18 +433,12 @@ struct ContentView: View {
         )
     }
 
-    // MARK: - Helpers
-
     private var statusColor: Color {
         switch motionService.connectionState {
-        case .connected:
-            return .green
-        case .waitingForHeadphones:
-            return .orange
-        case .paused:
-            return .secondary
-        case .permissionDenied, .unsupported:
-            return .red
+        case .connected: return .green
+        case .waitingForHeadphones: return .orange
+        case .paused: return .secondary
+        case .permissionDenied, .unsupported: return .red
         }
     }
 
