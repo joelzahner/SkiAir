@@ -59,7 +59,7 @@ struct SensorMonitorView: View {
                             }
                         }
 
-                        Toggle("Display aktiv halten", isOn: $coordinator.motionService.keepScreenAwake)
+                        Toggle("Display aktiv halten", isOn: $coordinator.keepScreenAwake)
                         Toggle("GPS für Abfahrten nutzen", isOn: $coordinator.useGPS)
                         Toggle("Im Hintergrund aufzeichnen", isOn: $coordinator.keepAliveInBackground)
 

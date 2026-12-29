@@ -7,11 +7,10 @@ struct CSVExportItem: Transferable {
     let csvText: String
 
     static var transferRepresentation: some TransferRepresentation {
-        DataRepresentation(exportedContentType: .commaSeparatedText) { item in
-            Data(item.csvText.utf8)
-        }
-        .suggestedFileName { item in
-            item.filename
+        FileRepresentation(exportedContentType: .commaSeparatedText) { item in
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(item.filename)
+            try Data(item.csvText.utf8).write(to: url, options: .atomic)
+            return SentTransferredFile(url)
         }
     }
 }

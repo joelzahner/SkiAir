@@ -85,17 +85,19 @@ struct RunDetailView: View {
                 } else {
                     switch chartMode {
                     case .edge:
-                        Chart(run.samples) { sample in
+                        Chart {
                             RuleMark(y: .value("Neutral", 0))
                                 .foregroundStyle(Color.secondary.opacity(0.3))
                                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
 
-                            LineMark(
-                                x: .value("Zeit", sample.elapsedSeconds),
-                                y: .value("Schräglage", sample.signedEdgeAngleDeg)
-                            )
-                            .foregroundStyle(Color.accentColor)
-                            .interpolationMethod(.catmullRom)
+                            ForEach(run.samples) { sample in
+                                LineMark(
+                                    x: .value("Zeit", sample.elapsedSeconds),
+                                    y: .value("Schräglage", sample.signedEdgeAngleDeg)
+                                )
+                                .foregroundStyle(Color.accentColor)
+                                .interpolationMethod(.catmullRom)
+                            }
                         }
                         .chartYScale(domain: -70...70)
                         .chartXAxisLabel("s")
@@ -103,24 +105,26 @@ struct RunDetailView: View {
                         .frame(height: 190)
 
                     case .gForce:
-                        Chart(run.samples) { sample in
+                        Chart {
                             RuleMark(y: .value("1g", 1.0))
                                 .foregroundStyle(Color.secondary.opacity(0.35))
                                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
 
-                            AreaMark(
-                                x: .value("Zeit", sample.elapsedSeconds),
-                                yStart: .value("Basis", 0),
-                                yEnd: .value("G", sample.gForce)
-                            )
-                            .foregroundStyle(Color.accentColor.opacity(0.14))
+                            ForEach(run.samples) { sample in
+                                AreaMark(
+                                    x: .value("Zeit", sample.elapsedSeconds),
+                                    yStart: .value("Basis", 0),
+                                    yEnd: .value("G", sample.gForce)
+                                )
+                                .foregroundStyle(Color.accentColor.opacity(0.14))
 
-                            LineMark(
-                                x: .value("Zeit", sample.elapsedSeconds),
-                                y: .value("G", sample.gForce)
-                            )
-                            .foregroundStyle(Color.accentColor)
-                            .interpolationMethod(.catmullRom)
+                                LineMark(
+                                    x: .value("Zeit", sample.elapsedSeconds),
+                                    y: .value("G", sample.gForce)
+                                )
+                                .foregroundStyle(Color.accentColor)
+                                .interpolationMethod(.catmullRom)
+                            }
                         }
                         .chartXAxisLabel("s")
                         .chartYAxisLabel("g")

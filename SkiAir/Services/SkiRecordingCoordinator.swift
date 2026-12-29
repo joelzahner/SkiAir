@@ -35,6 +35,11 @@ final class SkiRecordingCoordinator: ObservableObject {
             }
         }
     }
+    var keepScreenAwake: Bool {
+        get { motionService.keepScreenAwake }
+        set { motionService.keepScreenAwake = newValue }
+    }
+
     @Published var keepAliveInBackground: Bool = true {
         didSet {
             UserDefaults.standard.set(keepAliveInBackground, forKey: Self.keepAliveKey)

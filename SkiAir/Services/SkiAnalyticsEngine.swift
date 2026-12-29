@@ -341,7 +341,7 @@ final class SkiAnalyticsEngine {
         }
 
         let angles = activeCal?.computeAngles(gravity: snapshot.gravity, worldYawRateDegPerSec: smoothYawDeg)
-            ?? (0, 0, 0)
+            ?? (signedEdgeDegrees: 0, absEdgeDegrees: 0, pitchDegrees: 0)
 
         // 4. Jump / turn / segmentation when session active
         if isSessionActive && !manuallyPaused {
