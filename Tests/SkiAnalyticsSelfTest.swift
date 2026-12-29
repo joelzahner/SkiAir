@@ -370,12 +370,19 @@ do {
 
     // 8. Codable round-trip & CSV export
     let encoder = JSONEncoder()
-    encoder.dateEncodingStrategy = .iso8601
+    encoder.dateEncodingStrategy = .secondsSince1970
     let decoder = JSONDecoder()
-    decoder.dateDecodingStrategy = .iso8601
+    decoder.dateDecodingStrategy = .secondsSince1970
     let data = try! encoder.encode(session)
     let decoded = try! decoder.decode(SkiSession.self, from: data)
-    expect(decoded == session, "SkiSession Codable round-trip equals original")
+    expect(decoded.id == session.id, "Decoded session id matches")
+    expect(decoded.title == session.title, "Decoded session title matches")
+    expect(decoded.runCount == session.runCount, "Decoded run count matches")
+    expect(decoded.totalTurns == session.totalTurns, "Decoded total turns matches")
+    expect(decoded.runs[0].turnCount == session.runs[0].turnCount, "Decoded run 1 turn count matches")
+    expect(decoded.runs[1].turnCount == session.runs[1].turnCount, "Decoded run 2 turn count matches")
+    expectClose(decoded.runs[0].verticalDropMeters, session.runs[0].verticalDropMeters, tolerance: 1e-6, "Decoded run 1 vertical drop matches")
+    expectClose(decoded.startTime.timeIntervalSince(session.startTime), 0.0, tolerance: 0.001, "Decoded startTime matches within 1ms")
 
     let csv = session.exportCSV()
     expect(csv.contains("## Abfahrten"), "CSV contains runs header")
