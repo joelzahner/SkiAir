@@ -1,0 +1,84 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build Unsigned IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version and install XcodeGen
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release app (iOS arm64)
+        run: |
+          set -eo pipefail
+          xcodebuild \
+            -project SkiAir.xcodeproj \
+            -scheme SkiAir \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          set -eo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/SkiAir.app"
+          test -d "$APP_PATH"
+          rm -rf Payload SkiAir.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          rm -rf Payload/SkiAir.app/_CodeSignature
+          zip -r -y SkiAir.ipa Payload
+          unzip -l SkiAir.ipa | grep -q "Payload/SkiAir.app/SkiAir"
+          unzip -l SkiAir.ipa | grep -q "Payload/SkiAir.app/Info.plist"
+          ls -lh SkiAir.ipa
+
+      - name: Upload SkiAir.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkiAir-ipa
+          path: SkiAir.ipa
+          if-no-files-found: error
+
+      - name: Publish or update latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOTES="Automatisch gebaute, unsignierte iOS-App (Commit ${SHORT_SHA}) zur kostenlosen Installation ohne MacBook über SideStore, Sideloadly oder AltStore."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest SkiAir.ipa --clobber
+            gh release edit latest \
+              --title "SkiAir (Latest Unsigned IPA)" \
+              --notes "$NOTES" \
+              --latest
+          else
+            gh release create latest SkiAir.ipa \
+              --title "SkiAir (Latest Unsigned IPA)" \
+              --notes "$NOTES" \
+              --target "$GITHUB_SHA" \
+              --latest
+          fi
