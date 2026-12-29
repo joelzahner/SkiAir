@@ -83,6 +83,9 @@ func makeSnapshot(
     )
 }
 
+@main
+enum SelfTestMain {
+    static func main() {
 // Arbitrary skewed + inverted mounting matrix
 let mountRot = Mat3.mul(Mat3.rotZ(137), Mat3.mul(Mat3.rotX(148), Mat3.rotY(-43)))
 
@@ -383,3 +386,5 @@ do {
 }
 
 print("\nALL \(passedChecks) SKIAIR SELF-TESTS PASSED ✅")
+    }
+}
